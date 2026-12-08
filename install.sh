@@ -55,7 +55,7 @@ IP_DET="$(curl -fsS --max-time 5 https://api.ipify.org 2>/dev/null || hostname -
 tanya "IP publik VPS ini" "$IP_DET";            IP_VPS="$JAWAB"
 tanya "Password panel web (user: admin)" "$(acak 16)"; PASS_PANEL="$JAWAB"
 tanya "Password MQTT untuk OLT" "$(acak 20)";   PASS_MQTT="$JAWAB"
-tanya "Kode bind (kata di belakang URL bind)" "APASAJA"; KODE_BIND="$JAWAB"
+tanya "Kode bind (kata di belakang URL bind)" "cdata"; KODE_BIND="$JAWAB"
 
 echo
 echo "Ringkasan:"
