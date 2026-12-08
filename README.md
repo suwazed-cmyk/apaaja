@@ -4,7 +4,25 @@ Server CMS mandiri untuk OLT C-Data GPON (FD1601S-B1) — pengganti cloud vendor
 bind HTTP + broker MQTT-TLS sendiri, polling data ONU/optik/alarm tiap 30 detik,
 panel web monitoring multi-OLT. Satu file Python 3 (stdlib murni, tanpa dependensi).
 
-## Menjalankan
+## Pasang (setup wizard)
+
+```
+git clone https://github.com/suwazed-cmyk/apaaja.git
+cd apaaja && sudo bash install.sh
+```
+
+atau tanpa clone:
+
+```
+curl -fsSL https://raw.githubusercontent.com/suwazed-cmyk/apaaja/main/install.sh | sudo bash
+```
+
+Wizard menanyakan IP publik, password panel, password MQTT, dan kode bind
+(password dibuatkan acak bila dikosongkan), lalu membuat sertifikat TLS,
+memasang service systemd `cms-lite` (auto-start), dan menampilkan alamat bind
+untuk ditempel di OLT. Database lama tidak ditimpa bila memasang ulang.
+
+## Menjalankan manual
 
 ```
 python3 cms_lite_server.py <IP_PUBLIK> 8090 8883 8091
