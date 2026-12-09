@@ -400,7 +400,7 @@ def build_bind_response(body):
         "code": 0, "msg": "",
         "data": {
             "mqtt": {"url": f"ssl://{HOST}", "port": MQTT_PORT,
-                     "username": MQTT_USER, "password": mqtt_password(),
+                     "username": mqtt_user(), "password": mqtt_password(),
                      "clientId": "dev_" + dev_id, "caCert": CA_PEM},
             "deviceInfo": {"tenantId": "1", "sn": sn, "deviceId": dev_id},
         },
@@ -783,6 +783,10 @@ def bind_code_now():
 
 def mqtt_password():
     return get_setting("mqtt_pass", MQTT_PASS)
+
+
+def mqtt_user():
+    return get_setting("mqtt_user", MQTT_USER)
 
 
 def setup_done():
@@ -1174,31 +1178,102 @@ SETUP_HTML = """<!DOCTYPE html>
 body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:26px 24px;width:100%;max-width:400px}
 h1{font-size:17px;margin:0 0 2px;text-align:center}
-.sub{color:var(--mut);text-align:center;font-size:12.5px;margin-bottom:14px}
+h2{font-size:14.5px;margin:0 0 6px}
+.sub{color:var(--mut);text-align:center;font-size:12.5px;margin-bottom:12px}
+#stepLabel{color:var(--mut);font-size:12px}
+.bar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:3px;margin:6px 0 16px}
+#barFill{height:100%;background:var(--acc);width:25%;border-radius:3px;transition:width .2s}
 label{display:block;color:var(--mut);font-size:12px;margin:12px 0 4px}
 input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px;font-size:14px}
-button{width:100%;margin-top:18px;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px;font-size:14px;cursor:pointer}
-.err{background:rgba(248,81,73,.12);border:1px solid var(--off);color:var(--off);border-radius:6px;padding:7px 10px;font-size:12.5px;text-align:center}
 .hint{color:var(--mut);font-size:11.5px;margin-top:3px}
+.nav{display:flex;gap:10px;margin-top:20px}
+button{flex:1;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px;font-size:14px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.err{background:rgba(248,81,73,.12);border:1px solid var(--off);color:var(--off);border-radius:6px;padding:7px 10px;font-size:12.5px;text-align:center;margin-bottom:10px}
+.sumrow{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:7px 0;font-size:13px}
+.sumrow span:first-child{color:var(--mut)}
 </style></head><body>
-<form class="box" method="POST" action="/setup">
+<form class="box" method="POST" action="/setup" onsubmit="return checkSubmit(event)">
   <h1>Setup Awal CMS Lite</h1>
-  <div class="sub">Sekali saja - tentukan password &amp; kode bind server ini</div>
+  <div class="sub">Sekali saja - ikuti langkahnya sampai selesai</div>
   <!--ERR-->
-  <label>Password panel (user: admin) - wajib, min. 6 karakter</label>
-  <input name="dash_pass" type="password" autocomplete="new-password" autofocus>
-  <label>Kode bind</label>
-  <input name="bind_code" value="<!--CODE-->">
-  <div class="hint">Alamat bind untuk OLT tampil di Pengaturan setelah setup selesai.</div>
-  <label>Password MQTT (untuk OLT)</label>
-  <input name="mqtt_pass" value="<!--MQTT-->">
-  <div class="hint">Disarankan acak - OLT menerimanya otomatis lewat bind, tidak perlu diketik di OLT.</div>
-  <label>Token bot Telegram (opsional, untuk notifikasi alarm)</label>
-  <input name="tg_token" placeholder="boleh kosong">
-  <label>Chat ID Telegram (opsional)</label>
-  <input name="tg_chat" placeholder="boleh kosong">
-  <button type="submit">Simpan &amp; Mulai</button>
+  <div class="err" id="jsErr" style="display:none"></div>
+  <span id="stepLabel">Langkah 1 dari 4</span>
+  <div class="bar"><div id="barFill"></div></div>
+
+  <div id="step1">
+    <h2>1. Password Panel</h2>
+    <label>Password untuk user admin - wajib, min. 6 karakter</label>
+    <input id="fPass" name="dash_pass" type="password" autocomplete="new-password" autofocus>
+    <div class="hint">Password ini dipakai untuk login ke panel. Bisa diganti lagi di menu Pengaturan.</div>
+  </div>
+
+  <div id="step2" style="display:none">
+    <h2>2. Kode Bind</h2>
+    <label>Kode bind server ini</label>
+    <input id="fCode" name="bind_code" placeholder="kosongkan = cdata">
+    <div class="hint">Kode ini jadi bagian alamat bind yang ditempel di OLT. Alamat lengkapnya tampil di menu Pengaturan setelah setup selesai.</div>
+  </div>
+
+  <div id="step3" style="display:none">
+    <h2>3. MQTT untuk OLT</h2>
+    <label>Username MQTT</label>
+    <input id="fMuser" name="mqtt_user" placeholder="kosongkan = acs">
+    <label>Password MQTT</label>
+    <input id="fMpass" name="mqtt_pass" placeholder="kosongkan = acs">
+    <div class="hint">Username &amp; password MQTT dikirim otomatis ke OLT lewat bind, tidak perlu diketik di OLT.</div>
+  </div>
+
+  <div id="step4" style="display:none">
+    <h2>4. Ringkasan</h2>
+    <div class="sumrow"><span>Password panel</span><span id="sumPass">********</span></div>
+    <div class="sumrow"><span>Kode bind</span><span id="sumCode">-</span></div>
+    <div class="sumrow"><span>Username MQTT</span><span id="sumMuser">-</span></div>
+    <div class="sumrow"><span>Password MQTT</span><span id="sumMpass">-</span></div>
+    <div class="hint" style="margin-top:10px">Notifikasi Telegram diatur nanti di menu Pengaturan. Setelah disimpan, wizard ini tidak muncul lagi.</div>
+  </div>
+
+  <div class="nav">
+    <button type="button" class="ghost" id="btnBack" style="display:none">Kembali</button>
+    <button type="button" id="btnNext">Berikutnya</button>
+    <button type="submit" id="btnSave" style="display:none">Simpan &amp; Mulai</button>
+  </div>
 </form>
+<script>
+var step = 1, total = 4;
+function el(id){ return document.getElementById(id); }
+function show(n){
+  step = n;
+  for(var i = 1; i <= total; i++){ el('step' + i).style.display = (i === n) ? 'block' : 'none'; }
+  el('stepLabel').textContent = 'Langkah ' + n + ' dari ' + total;
+  el('barFill').style.width = (n * 100 / total) + '%';
+  el('btnBack').style.display = (n > 1) ? 'block' : 'none';
+  el('btnNext').style.display = (n < total) ? 'block' : 'none';
+  el('btnSave').style.display = (n === total) ? 'block' : 'none';
+  el('jsErr').style.display = 'none';
+  if(n === total){ fillSummary(); }
+}
+function fail(msg){ var e = el('jsErr'); e.textContent = msg; e.style.display = 'block'; }
+function next(){
+  if(step === 1 && el('fPass').value.length < 6){ fail('Password panel wajib diisi, minimal 6 karakter'); return; }
+  if(step < total){ show(step + 1); }
+}
+function back(){ if(step > 1){ show(step - 1); } }
+function valOr(id, def){ var v = el(id).value.trim(); return v ? v : def; }
+function fillSummary(){
+  el('sumPass').textContent = '********';
+  el('sumCode').textContent = valOr('fCode', 'cdata (bawaan)');
+  el('sumMuser').textContent = valOr('fMuser', 'acs (bawaan)');
+  el('sumMpass').textContent = el('fMpass').value.trim() ? '********' : 'acs (bawaan)';
+}
+function checkSubmit(e){
+  if(step < total){ e.preventDefault(); next(); return false; }
+  return true;
+}
+el('btnNext').onclick = next;
+el('btnBack').onclick = back;
+show(1);
+</script>
 </body></html>"""
 
 LOGIN_HTML = """<!DOCTYPE html>
@@ -1270,14 +1345,11 @@ async def handle_dash(first, reader, writer, peer):
     # --- wizard setup awal: selama belum selesai, semua diarahkan ke /setup ---
     if not setup_done():
         if path.startswith("/setup") and method == "GET":
-            import secrets as _sec2
             err = ""
             if "err=1" in path:
                 err = '<div class="err">Password panel wajib diisi, minimal 6 karakter</div>'
-            page = (SETUP_HTML.replace("<!--ERR-->", err)
-                    .replace("<!--CODE-->", bind_code_now())
-                    .replace("<!--MQTT-->", _sec2.token_hex(10)))
-            send("200 OK", "text/html; charset=utf-8", page.encode())
+            send("200 OK", "text/html; charset=utf-8",
+                 SETUP_HTML.replace("<!--ERR-->", err).encode())
             await writer.drain()
             return
         if path.startswith("/setup") and method == "POST":
@@ -1290,15 +1362,10 @@ async def handle_dash(first, reader, writer, peer):
             set_setting("dash_pass", pw)
             code = (form.get("bind_code") or [""])[0].strip()
             set_setting("bind_code", code if code else "cdata")
+            muser = (form.get("mqtt_user") or [""])[0].strip()
+            set_setting("mqtt_user", muser if muser else "acs")
             mpw = (form.get("mqtt_pass") or [""])[0].strip()
-            if mpw:
-                set_setting("mqtt_pass", mpw)
-            tgt = (form.get("tg_token") or [""])[0].strip()
-            tgc = (form.get("tg_chat") or [""])[0].strip()
-            if tgt:
-                set_setting("tg_token", tgt)
-            if tgc:
-                set_setting("tg_chat", tgc)
+            set_setting("mqtt_pass", mpw if mpw else "acs")
             set_setting("setup_done", "1")
             import secrets as _sec3
             tok = _sec3.token_hex(24)
@@ -1361,7 +1428,7 @@ async def handle_dash(first, reader, writer, peer):
         info = {
             "bind_url": f"http://{HOST}:{HTTP_PORT}/v1/bind#v=1&code={code}",
             "mqtt_url": f"ssl://{HOST}:{MQTT_PORT}",
-            "mqtt_user": MQTT_USER,
+            "mqtt_user": mqtt_user(),
             "bind_code": code,
             "tg_token_set": bool(tg_config()[0]),
             "tg_chat": tg_config()[1],
