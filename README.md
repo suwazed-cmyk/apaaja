@@ -23,8 +23,8 @@ memasang service systemd `cms-lite` (auto-start), dan menampilkan alamat bind
 untuk ditempel di OLT. Database lama tidak ditimpa bila memasang ulang.
 
 Bila dipasang manual tanpa `install.sh`, panel menampilkan **wizard setup web
-bertahap** saat pertama kali dibuka — 4 langkah: (1) password panel,
-(2) kode bind, (3) username & password MQTT, (4) ringkasan. Semua field selain
+bertahap** saat pertama kali dibuka — 3 langkah: (1) password panel,
+(2) kode bind & MQTT untuk OLT, (3) ringkasan. Semua field selain
 password panel boleh dikosongkan: kode bind menjadi `cdata`, username dan
 password MQTT menjadi `acs`. Notifikasi Telegram diatur belakangan di menu
 Pengaturan. Setelah wizard selesai, panel masuk ke halaman login seperti biasa

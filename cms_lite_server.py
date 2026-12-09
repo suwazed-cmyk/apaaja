@@ -1182,7 +1182,7 @@ h2{font-size:14.5px;margin:0 0 6px}
 .sub{color:var(--mut);text-align:center;font-size:12.5px;margin-bottom:12px}
 #stepLabel{color:var(--mut);font-size:12px}
 .bar{height:6px;background:var(--bg);border:1px solid var(--line);border-radius:3px;margin:6px 0 16px}
-#barFill{height:100%;background:var(--acc);width:25%;border-radius:3px;transition:width .2s}
+#barFill{height:100%;background:var(--acc);width:33%;border-radius:3px;transition:width .2s}
 label{display:block;color:var(--mut);font-size:12px;margin:12px 0 4px}
 input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px;font-size:14px}
 .hint{color:var(--mut);font-size:11.5px;margin-top:3px}
@@ -1198,7 +1198,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt
   <div class="sub">Sekali saja - ikuti langkahnya sampai selesai</div>
   <!--ERR-->
   <div class="err" id="jsErr" style="display:none"></div>
-  <span id="stepLabel">Langkah 1 dari 4</span>
+  <span id="stepLabel">Langkah 1 dari 3</span>
   <div class="bar"><div id="barFill"></div></div>
 
   <div id="step1">
@@ -1209,14 +1209,10 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt
   </div>
 
   <div id="step2" style="display:none">
-    <h2>2. Kode Bind</h2>
+    <h2>2. Kode Bind &amp; MQTT (untuk OLT)</h2>
     <label>Kode bind server ini</label>
     <input id="fCode" name="bind_code" placeholder="kosongkan = cdata">
     <div class="hint">Kode ini jadi bagian alamat bind yang ditempel di OLT. Alamat lengkapnya tampil di menu Pengaturan setelah setup selesai.</div>
-  </div>
-
-  <div id="step3" style="display:none">
-    <h2>3. MQTT untuk OLT</h2>
     <label>Username MQTT</label>
     <input id="fMuser" name="mqtt_user" placeholder="kosongkan = acs">
     <label>Password MQTT</label>
@@ -1224,8 +1220,8 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt
     <div class="hint">Username &amp; password MQTT dikirim otomatis ke OLT lewat bind, tidak perlu diketik di OLT.</div>
   </div>
 
-  <div id="step4" style="display:none">
-    <h2>4. Ringkasan</h2>
+  <div id="step3" style="display:none">
+    <h2>3. Ringkasan</h2>
     <div class="sumrow"><span>Password panel</span><span id="sumPass">********</span></div>
     <div class="sumrow"><span>Kode bind</span><span id="sumCode">-</span></div>
     <div class="sumrow"><span>Username MQTT</span><span id="sumMuser">-</span></div>
@@ -1240,7 +1236,7 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt
   </div>
 </form>
 <script>
-var step = 1, total = 4;
+var step = 1, total = 3;
 function el(id){ return document.getElementById(id); }
 function show(n){
   step = n;
