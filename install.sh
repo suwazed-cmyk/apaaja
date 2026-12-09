@@ -86,7 +86,7 @@ else
 fi
 
 # --- Isi nilai konfigurasi --------------------------------------------------
-sed -i "s/inetolt-ganti-ini/$PASS_MQTT/; s/admin-ganti-ini/$PASS_PANEL/; s/GANTI-KODE-BIND/$KODE_BIND/g" cms_lite_server.py
+sed -i "s/inetolt-ganti-ini/$PASS_MQTT/; s/admin-ganti-ini/$PASS_PANEL/; s/BIND_CODE = \"cdata\"/BIND_CODE = \"$KODE_BIND\"/; s|code=cdata|code=$KODE_BIND|g" cms_lite_server.py
 python3 -W error::SyntaxWarning -m py_compile cms_lite_server.py
 echo "Konfigurasi diterapkan, file lolos cek syntax."
 

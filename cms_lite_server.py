@@ -17,7 +17,7 @@ Pemakaian:
 
 Panel: http://IP-VPS:8080  (login: lihat DASH_USER / DASH_PASS di bawah)
 Di OLT: Maintenance > Access Manager > CMS > Server address:
-  http://IP-VPS:8090/v1/bind#v=1&code=GANTI-KODE-BIND
+  http://IP-VPS:8090/v1/bind#v=1&code=cdata
 """
 
 import asyncio
@@ -48,7 +48,7 @@ DASH_USER = "admin"
 DASH_PASS = "admin-ganti-ini"
 
 PING_INTERVAL = 30
-BIND_CODE = "GANTI-KODE-BIND"  # kode pada URL bind yang diterima; "" = terima semua kode
+BIND_CODE = "cdata"  # kode pada URL bind yang diterima; "" = terima semua kode
 TG_BOT_TOKEN = ""       # token bot Telegram untuk notif alarm kritis (kosong = nonaktif)
 TG_CHAT_ID = ""         # chat id tujuan notifikasi Telegram
 HISTORY_KEEP_DAYS = 7   # histori grafik disimpan selama ini
@@ -1514,7 +1514,7 @@ async def main():
         log("server", "GAGAL start broker: server.crt/server.key tidak ada. "
                       "Jalankan: sh gen_certs.sh " + HOST)
         return
-    log("server", f"Panel: http://{HOST}:{DASH_PORT}  |  OLT: http://{HOST}:{HTTP_PORT}/v1/bind#v=1&code=GANTI-KODE-BIND")
+    log("server", f"Panel: http://{HOST}:{DASH_PORT}  |  OLT: http://{HOST}:{HTTP_PORT}/v1/bind#v=1&code=cdata")
     await asyncio.gather(bind_srv.serve_forever(), dash_srv.serve_forever(), mqtt_srv.serve_forever())
 
 
