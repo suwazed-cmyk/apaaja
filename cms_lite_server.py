@@ -400,7 +400,7 @@ def build_bind_response(body):
         "code": 0, "msg": "",
         "data": {
             "mqtt": {"url": f"ssl://{HOST}", "port": MQTT_PORT,
-                     "username": MQTT_USER, "password": MQTT_PASS,
+                     "username": MQTT_USER, "password": mqtt_password(),
                      "clientId": "dev_" + dev_id, "caCert": CA_PEM},
             "deviceInfo": {"tenantId": "1", "sn": sn, "deviceId": dev_id},
         },
@@ -781,6 +781,14 @@ def bind_code_now():
     return get_setting("bind_code", BIND_CODE)
 
 
+def mqtt_password():
+    return get_setting("mqtt_pass", MQTT_PASS)
+
+
+def setup_done():
+    return get_setting("setup_done") == "1"
+
+
 def tg_config():
     return (get_setting("tg_token", TG_BOT_TOKEN), get_setting("tg_chat", TG_CHAT_ID))
 
@@ -1156,6 +1164,43 @@ load(); route(); setInterval(load,15000);
 </script></body></html>"""
 
 
+SETUP_HTML = """<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setup Awal - CMS Lite</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b949e;--acc:#58a6ff;--off:#f85149}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:26px 24px;width:100%;max-width:400px}
+h1{font-size:17px;margin:0 0 2px;text-align:center}
+.sub{color:var(--mut);text-align:center;font-size:12.5px;margin-bottom:14px}
+label{display:block;color:var(--mut);font-size:12px;margin:12px 0 4px}
+input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:8px 10px;font-size:14px}
+button{width:100%;margin-top:18px;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px;font-size:14px;cursor:pointer}
+.err{background:rgba(248,81,73,.12);border:1px solid var(--off);color:var(--off);border-radius:6px;padding:7px 10px;font-size:12.5px;text-align:center}
+.hint{color:var(--mut);font-size:11.5px;margin-top:3px}
+</style></head><body>
+<form class="box" method="POST" action="/setup">
+  <h1>Setup Awal CMS Lite</h1>
+  <div class="sub">Sekali saja - tentukan password &amp; kode bind server ini</div>
+  <!--ERR-->
+  <label>Password panel (user: admin) - wajib, min. 6 karakter</label>
+  <input name="dash_pass" type="password" autocomplete="new-password" autofocus>
+  <label>Kode bind</label>
+  <input name="bind_code" value="<!--CODE-->">
+  <div class="hint">Alamat bind untuk OLT tampil di Pengaturan setelah setup selesai.</div>
+  <label>Password MQTT (untuk OLT)</label>
+  <input name="mqtt_pass" value="<!--MQTT-->">
+  <div class="hint">Disarankan acak - OLT menerimanya otomatis lewat bind, tidak perlu diketik di OLT.</div>
+  <label>Token bot Telegram (opsional, untuk notifikasi alarm)</label>
+  <input name="tg_token" placeholder="boleh kosong">
+  <label>Chat ID Telegram (opsional)</label>
+  <input name="tg_chat" placeholder="boleh kosong">
+  <button type="submit">Simpan &amp; Mulai</button>
+</form>
+</body></html>"""
+
 LOGIN_HTML = """<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1221,6 +1266,53 @@ async def handle_dash(first, reader, writer, peer):
         hdrs = {"Location": loc}
         hdrs.update(extra or {})
         send("302 Found", "text/plain", b"", hdrs)
+
+    # --- wizard setup awal: selama belum selesai, semua diarahkan ke /setup ---
+    if not setup_done():
+        if path.startswith("/setup") and method == "GET":
+            import secrets as _sec2
+            err = ""
+            if "err=1" in path:
+                err = '<div class="err">Password panel wajib diisi, minimal 6 karakter</div>'
+            page = (SETUP_HTML.replace("<!--ERR-->", err)
+                    .replace("<!--CODE-->", bind_code_now())
+                    .replace("<!--MQTT-->", _sec2.token_hex(10)))
+            send("200 OK", "text/html; charset=utf-8", page.encode())
+            await writer.drain()
+            return
+        if path.startswith("/setup") and method == "POST":
+            form = urllib.parse.parse_qs(body.decode("latin-1"))
+            pw = (form.get("dash_pass") or [""])[0].strip()
+            if len(pw) < 6:
+                redirect("/setup?err=1")
+                await writer.drain()
+                return
+            set_setting("dash_pass", pw)
+            code = (form.get("bind_code") or [""])[0].strip()
+            set_setting("bind_code", code if code else "cdata")
+            mpw = (form.get("mqtt_pass") or [""])[0].strip()
+            if mpw:
+                set_setting("mqtt_pass", mpw)
+            tgt = (form.get("tg_token") or [""])[0].strip()
+            tgc = (form.get("tg_chat") or [""])[0].strip()
+            if tgt:
+                set_setting("tg_token", tgt)
+            if tgc:
+                set_setting("tg_chat", tgc)
+            set_setting("setup_done", "1")
+            import secrets as _sec3
+            tok = _sec3.token_hex(24)
+            SESSIONS[tok] = time.time() + SESSION_TTL
+            redirect("/", {"Set-Cookie": f"cmslite={tok}; Path=/; HttpOnly; Max-Age={SESSION_TTL}"})
+            await writer.drain()
+            return
+        if path.startswith("/api/"):
+            send("401 Unauthorized", "application/json",
+                 b'{"ok":false,"message":"setup belum selesai"}')
+        else:
+            redirect("/setup")
+        await writer.drain()
+        return
 
     # --- login / logout (tanpa sesi) ---
     if path.startswith("/login") and method == "GET":

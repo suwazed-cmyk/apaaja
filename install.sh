@@ -126,6 +126,20 @@ systemctl daemon-reload
 systemctl enable --now "$SERVICE"
 sleep 3
 
+# Pasang via terminal sudah menentukan semua setelan, jadi wizard web dilewati:
+# tandai setup selesai di database panel.
+python3 - <<'PYEOF' || true
+import os, sqlite3
+p = "/opt/cms-lite/cms_lite.db"
+if os.path.exists(p):
+    c = sqlite3.connect(p)
+    c.execute("CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT)")
+    c.execute("INSERT INTO settings(k,v) VALUES('setup_done','1') "
+              "ON CONFLICT(k) DO UPDATE SET v='1'")
+    c.commit()
+    c.close()
+PYEOF
+
 # --- Hasil --------------------------------------------------------------------
 garis
 if systemctl is-active --quiet "$SERVICE"; then

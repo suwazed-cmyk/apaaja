@@ -22,6 +22,11 @@ Wizard menanyakan IP publik, password panel, password MQTT, dan kode bind
 memasang service systemd `cms-lite` (auto-start), dan menampilkan alamat bind
 untuk ditempel di OLT. Database lama tidak ditimpa bila memasang ulang.
 
+Bila dipasang manual tanpa `install.sh`, panel menampilkan **wizard setup web**
+saat pertama kali dibuka: isi password panel, kode bind, dan password MQTT
+langsung dari browser — setelah selesai, panel masuk ke halaman login seperti
+biasa dan wizard tidak muncul lagi.
+
 ## Menjalankan manual
 
 ```
